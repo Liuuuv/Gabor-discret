@@ -19,8 +19,8 @@ class StudiedSignal(Enum):
 
 
 
-# studied_signal: StudiedSignal = StudiedSignal.THEORETICAL_REF
-studied_signal: StudiedSignal = StudiedSignal.PRACTICAL_SIGNAL
+studied_signal: StudiedSignal = StudiedSignal.THEORETICAL_REF
+# studied_signal: StudiedSignal = StudiedSignal.PRACTICAL_SIGNAL
 
 ############# WINDOWS #############
 from windows import*

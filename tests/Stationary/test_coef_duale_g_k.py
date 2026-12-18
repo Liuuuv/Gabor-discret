@@ -1,5 +1,4 @@
-import matplotlib.pyplot as plt
-import numpy as np
+
 import scipy
 from signal_test import signal_test, plot_time_frequencies_reference
 from config import*

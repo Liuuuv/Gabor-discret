@@ -13,6 +13,7 @@ from base_orth import build_xi
 from tools import*
 from config import*
 from base_import import*
+from plot_window import *
 
 # min_time = 0.0
 # max_time = 1.0
@@ -271,7 +272,7 @@ if __name__ == "__main__":
     
     
     
-    canonical_dual_window = compute_dual_window(window, alpha=alpha, beta=beta)
+    canonical_dual_window = compute_dual_window(d_window, alpha=alpha, beta=beta)
     # exp_part = discretize_window(window=lambda t: (1 - np.exp(- (t/0.05)**2)))
     # d_test_window = -canonical_dual_window * exp_part
     # d_test_window = discretize_window(window=lambda t: 0.001*np.sin(2 * np.pi * t * 5))
@@ -352,7 +353,7 @@ if __name__ == "__main__":
     plt.tight_layout()
 
     # plt.savefig('plot.pdf', bbox_inches='tight')  # inutilisé
-    plt.savefig('TERTrace/python/signal_temporel.jpg', dpi=300)
+    plt.savefig('signal_temporel.jpg', dpi=300)
     plt.show()
     
     

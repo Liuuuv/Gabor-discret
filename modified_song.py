@@ -19,8 +19,8 @@ if __name__ == '__main__':
     fig, axes = create_subplots((4,1)) ## changer 1er argument accordement
     # plt.subplots_adjust(hspace=1.5)
     plt.subplots_adjust(
-        top=0.95,      # Espace au-dessus du premier graphique (1.0 = bord haut)
-        bottom=0.05,   # Espace en-dessous du dernier graphique (0.0 = bord bas)
+        top=0.95,      # (1.0 = bord haut)
+        bottom=0.05,   # (0.0 = bord bas)
         hspace=0.4     # Espace entre les graphiques
     )
     
@@ -51,8 +51,7 @@ if __name__ == '__main__':
         reconstructed_signal = reconstructed_signal / np.max(np.abs(reconstructed_signal))
 
     
-    # Sauvegarder en WAV
-    print("Sauvegarde...")
+    print("saving")
     sf.write('fichier_sortie.wav', reconstructed_signal[:L//mult], samplerate=sr)
     
     plot_signal(signal=reconstructed_signal, ax=axes[2])

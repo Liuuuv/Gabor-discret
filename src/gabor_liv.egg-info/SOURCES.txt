@@ -1,0 +1,17 @@
+LICENSE
+README.md
+pyproject.toml
+src/gabor_liv/__init__.py
+src/gabor_liv.egg-info/PKG-INFO
+src/gabor_liv.egg-info/SOURCES.txt
+src/gabor_liv.egg-info/dependency_links.txt
+src/gabor_liv.egg-info/requires.txt
+src/gabor_liv.egg-info/top_level.txt
+src/gabor_liv/discretization/__init__.py
+src/gabor_liv/discretization/window.py
+src/gabor_liv/transforms/stft.py
+src/gabor_liv/windows/__init__.py
+src/gabor_liv/windows/gaussian.py
+tests/test.py
+tests/test_coef_duale_g_k.py
+tests/test_window.py

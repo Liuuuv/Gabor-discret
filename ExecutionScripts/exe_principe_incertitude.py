@@ -1,5 +1,8 @@
-from config import*
-from tools import*
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from base_import import*
 
 
 
@@ -9,6 +12,11 @@ def compute_variance(f: np.ndarray, offset:float=0.0) -> float:
     
 
 if __name__ == "__main__":
+    
+    
+    
+    
+    
     # fig, axes = plt.subplots(2, 1, figsize=(14, 10)) ## changer 1er argument accordement
     fig, axes = plt.subplots(1, 1, figsize=(14, 10)) ## changer 1er argument accordement
     

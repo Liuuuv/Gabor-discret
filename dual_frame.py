@@ -7,9 +7,14 @@ from signal_test import signal_test, plot_time_frequencies_reference
 from tools import*
 from config import*
 from base_import import*
+from plot_window import plot_window
 
 ## matrice circulante: [A_i] où A_i: np.ndarray
 
+
+do_plot_windows: bool = False
+do_plot_walnut_matrix: bool = True
+do_plot_fourier_circulant: bool = True
 
 
 
@@ -259,6 +264,7 @@ def plot_complex_curve(curve_, ax, fig, color):
 
 if __name__ == "__main__":
     
+    
     ########## B/A ###########
     # num=10
     # range_sigma = np.linspace(0.05, 0.5, num)
@@ -320,7 +326,7 @@ if __name__ == "__main__":
     
     
     
-    fig, axes = plt.subplots(3, 1, figsize=(14, 10))
+   
     
     
     ##################### CUSTOM VARIABLES BEGIN #####################
@@ -335,15 +341,31 @@ if __name__ == "__main__":
     # d_window = discretize_window(window)
     ##################### CUSTOM VARIABLES END #####################
     
-    plot_window(d_window, ax=axes[0], label="Fenêtre (partie réelle/imag en bleu/rouge resp.)")
-    # plot_window(compute_dual_window(d_window), ax=axes[1])
-    # plt.show()
-        
+    
+    
     S = construct_operator_matrix(d_window, alpha=alpha, beta=beta)
-    fig2, ax2 = plt.subplots(figsize=(8, 6))
-    im = ax2.imshow(np.abs(S), cmap='viridis', aspect='auto')
-    ax2.set_title("S_g sous représentation de Walnut")
-    plt.colorbar(im, ax=ax2)
+    if do_plot_windows:
+        fig, axes = plt.subplots(3, 1, figsize=(14, 10))
+        plot_window(d_window, ax=axes[0], label="Fenêtre (partie réelle/imag en bleu/rouge resp.)")
+        # plot_window(compute_dual_window(d_window), ax=axes[1])
+        # plt.show()
+            
+        
+        
+        S_inv = np.linalg.inv(S)
+        dual_window = np.matmul(S_inv, d_window)
+        plot_window(dual_window, ax=axes[1], label="Fenêtre duale canonique (partie réelle/imag en bleu/rouge resp.)")
+        
+        
+        S_tight, d_window_mdemi = compute_tight_frame_slow(d_window=d_window, alpha=alpha, beta=beta, S=S)
+        plot_window(d_window_mdemi, ax=axes[2], label="Fenêtre serrée canonique")
+    
+    
+    if do_plot_walnut_matrix:
+        fig2, ax2 = plt.subplots(figsize=(8, 6))
+        im = ax2.imshow(np.abs(S), cmap='viridis', aspect='auto')
+        ax2.set_title("S_g sous représentation de Walnut")
+        plt.colorbar(im, ax=ax2)
     
     
     
@@ -358,19 +380,18 @@ if __name__ == "__main__":
                 break
     
     
-    fig2, axes2 = plt.subplots(len(Scirc)//2+1, 1, figsize=(14, 8))
-    axes2[0].set_title("Fourier")
-    for i in range(len(S_ft)//2+1):
-        im = axes2[i].imshow(np.abs(S_ft[i]), cmap='viridis', aspect='auto')
-        
-        plt.colorbar(im, ax=axes2[i])
+    if do_plot_fourier_circulant:
+        fig2, axes2 = plt.subplots(len(Scirc)//2+1, 1, figsize=(14, 8))
+        axes2[0].set_title("Fourier")
+        for i in range(len(S_ft)//2+1):
+            im = axes2[i].imshow(np.abs(S_ft[i]), cmap='viridis', aspect='auto')
+            
+            plt.colorbar(im, ax=axes2[i])
     
     
         
 
-    S_inv = np.linalg.inv(S)
-    dual_window = np.matmul(S_inv, d_window)
-    plot_window(dual_window, ax=axes[1], label="Fenêtre duale canonique (partie réelle/imag en bleu/rouge resp.)")
+    
     
         
     # # eigenvalues, eigenvectors = np.linalg.eig(S)
@@ -387,8 +408,7 @@ if __name__ == "__main__":
     # #     # plot_window(vec, ax=axes3[i], label=eigenvalues[i])
     
     
-    S_tight, d_window_mdemi = compute_tight_frame_slow(d_window=d_window, alpha=alpha, beta=beta, S=S)
-    plot_window(d_window_mdemi, ax=axes[2], label="Fenêtre serrée canonique")
+    
     # fig2, ax2 = plt.subplots(figsize=(8, 6))
     # im = ax2.imshow(np.abs(S_tight), cmap='viridis', aspect='auto')
     # ax2.set_title("S_g^{-1/2} sous représentation de Walnut")
