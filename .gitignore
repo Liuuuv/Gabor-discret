@@ -3,6 +3,7 @@ __pycache__/
 .history/
 .dist/
 .vscode/
+.vscode/*
 /__pycache__
 /__pycache__/*
 /pycache/*
