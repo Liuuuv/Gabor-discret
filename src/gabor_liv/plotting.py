@@ -342,7 +342,8 @@ def plot_stft(
 
 def plot_nsstft(
         nsstft_raw: np.ndarray,
-        ax: plt.Axes=None,
+        ax: plt.Axes,
+        center_frequencies: np.ndarray,
         alphas: np.ndarray = None,
         min_time: float = 0.0,
         max_time: float = 1.0,
@@ -350,13 +351,20 @@ def plot_nsstft(
         time_step: int = 1,
         title: str = "Non-stationary Gabor transform",
         linear: bool = False,
+        full_plot: bool = False,
+        max_points: int = 250_000,
     ):
     print("Plotting NSSTFT...")
     
+    if not full_plot:
+        nsstft_raw  = nsstft_raw[:,:nsstft_raw.shape[1] // 2]
+        center_frequencies = center_frequencies[:len(center_frequencies) // 2]
+
+    
     ## anti pc-killer :)
-    while (len(nsstft_raw) * len(nsstft_raw[0]) / (time_step * freq_step) > 150_000):
+    while (len(nsstft_raw) * len(nsstft_raw[0]) / (time_step * freq_step) > max_points):
         time_step *= 2
-        freq_step *= 2
+        # freq_step *= 2
         print('TOO MANY POINTS TO PLOT, new time_step, freq_step:', time_step, freq_step)
     
     start_time = time.time()
@@ -380,13 +388,17 @@ def plot_nsstft(
     if linear:
         result = np.abs(sampled_nsstft_raw)
     else:
-        result = np.abs(sampled_nsstft_raw)**2
+        result = np.abs(sampled_nsstft_raw) ** 2
+
+    result /= np.max(result)
     
     if ax:
         print("Plotting FSTDFT...")
         print("Shape: ", result.shape)
         # freq = np.linspace(0, L//2, (L//2) // freq_step) if not show_full else np.linspace(0, L, L // freq_step)
-        freq = np.arange(1, sampled_nsstft_raw.shape[1] + 1)
+        
+        # freq = np.arange(1, sampled_nsstft_raw.shape[1] + 1)
+        freq = center_frequencies[::freq_step]
         temps = np.linspace(min_time, max_time, sampled_nsstft_raw.shape[0], endpoint=False)
         # ax.pcolormesh(temps, freq, result, shading='gouraud')
         
@@ -396,6 +408,19 @@ def plot_nsstft(
         
         
         ax.pcolormesh(temps, freq, np.transpose(result))
+        
+        
+        
+        
+        sr = L
+        ax.set_yticks(center_frequencies[::len(center_frequencies) // 25])
+        # ax.set_yticklabels(
+        #     [f"{center_frequencies[i]}" for i in tick_indices]
+        # )
+        
+        
+        
+        
         
         # if log_scale:
         #     ax.set_yscale("log")

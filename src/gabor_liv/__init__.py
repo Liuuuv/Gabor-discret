@@ -4,7 +4,6 @@ from . import plotting
 from . import discretization
 from .verifications import verify_parameters, get_support_size, compute_pq
 
-# from .frames.generator import generate_frame
 
 from .transforms.stft import stft, istft, construct_operator_matrix
 from .transforms.nsstft import nsstft, insstft, construct_non_stationary_operator_matrix

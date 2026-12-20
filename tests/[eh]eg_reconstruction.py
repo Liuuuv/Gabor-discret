@@ -19,7 +19,7 @@ signal = get_signal()
 
 
 alpha = 25
-beta = 30
+beta = 10
 assert gb.verify_parameters(alpha, beta, L)
 p,q = gb.compute_pq(alpha, beta, L)
 assert (p, q) == (1, 2)

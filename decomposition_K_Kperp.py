@@ -322,6 +322,7 @@ if __name__ == "__main__":
     
     
     
+    
     zak_g = zak_transform_fast(d_window)
 
     xi = build_xi(zak_g=zak_g)
@@ -354,7 +355,7 @@ if __name__ == "__main__":
     exp_part = discretize_window(window=lambda t: (1 - np.exp(-(t/0.05)**2)))
     # exp_part = discretize_window(window=lambda t: (1 - (np.cos(2 * np.pi * t * 2) ** 2) * np.exp(- (t/0.15)**2)))
     # exp_part = discretize_window(window=lambda t: 1 + t - t)
-    d_test_window = -canonical_dual_window * exp_part
+    # d_test_window = -canonical_dual_window * exp_part
     # d_test_window += discretize_window(window=lambda t: 1 * np.exp(- (t/0.05)**2)) * np.max(d_dual_window)
     # d_test_window = exp_part
     
@@ -363,7 +364,13 @@ if __name__ == "__main__":
     # d_test_window = discretize_window(window=lambda t: np.sin(2 * np.pi * t * 5))
     # d_test_window = canonical_dual_window
     # d_test_window = discretize_window(window=lambda t: t-t + 1)
-    # d_test_window = d_window
+    d_test_window = d_window
+    
+    
+    import gabor_liv as gb
+    # d_test_window = gb.dual_window.compute_min_support_dual(d_window, alpha, beta) - gb.dual_window.compute_dual_window(d_window, alpha, beta)
+    d_test_window = gb.dual_window.compute_min_support_dual(d_window, alpha, beta)
+    
     
     # from temp import generate_zero_moments_function
     # d_test_window_ = generate_zero_moments_function(12, np.linspace(-5, 5, L), sigma=0.05)

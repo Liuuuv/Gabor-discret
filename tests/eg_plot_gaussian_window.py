@@ -16,7 +16,6 @@ d_window = gb.windows.gaussian(
 )
 
 
-
 fig, axes = gb.plotting.create_subplots(
     shape=(1,1)
 )

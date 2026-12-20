@@ -4,7 +4,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ########### CHANGE HERE ###########
-CASE_NUMBER = 1
+## Case n°0: Blackman
+## Case n°1: Hann
+## Case n°2: Exponential bump
+## Case n°3: B-spline
+CASE_NUMBER = 3
+
+## for case n°3
+B_SPLINE_ORDER = 0
 
 ## set this to true to normalize all the windows by their sup norm (for better visualization).
 ALL_WINDOW_NORMALIZED = False
@@ -12,7 +19,13 @@ ALL_WINDOW_NORMALIZED = True
 
 ## set this to true to plot the window. Recommended to use with ALL_WINDOW_NORMALIZED.
 PLOT_WINDOW = False
-# PLOT_WINDOW = True
+PLOT_WINDOW = True
+
+PLOT_RECONSTRUCTION = False
+# PLOT_RECONSTRUCTION = True
+
+# PLOT_Q = False
+PLOT_Q = True
 ########### END CHANGE HERE #######
 
 assert CASE_NUMBER >= 0 and CASE_NUMBER <= 3
@@ -24,6 +37,8 @@ assert CASE_NUMBER >= 0 and CASE_NUMBER <= 3
 L = 1_500
 alpha = 150
 beta = 5
+
+
 def get_signal() ->  np.ndarray:
     signal = np.zeros(L)
     for i in range(L):
@@ -41,26 +56,31 @@ assert (p, q) == (1, 2)
 
 match CASE_NUMBER:
     case 0:
+        window_name = "Blackman"
         d_window = gb.windows.blackman(
             length = L,
             width=0.19
         )
     case 1:
+        window_name = "Hann"
         d_window = gb.windows.hann(
             length = L,
             width=0.2
         )
     case 2:
-        d_window = gb.windows.constant(
+        window_name = "Exponential bump"
+        d_window = gb.windows.exp_bump(
             length = L,
-            width=(.5 * beta / L)
+            width = 0.2
         )
     case 3:
+        window_name = f"B-Spline (order {B_SPLINE_ORDER})"
         d_window = gb.windows.bspline_window(
             length=L,
             support=0.19 * L,
-            order=1,
+            order=B_SPLINE_ORDER,
         )
+        
 
 
 
@@ -72,8 +92,33 @@ print("Painless: ", support_size <= L/beta)
 
 
 fig, axes = gb.plotting.create_subplots(
-    shape=(1, 1)
+    shape=(4 if PLOT_RECONSTRUCTION else 1, 1)
 )
+
+
+# gb.plotting.plot_window(
+#     d_window=d_window,
+#     ax=axes[0],
+#     color='blue',
+#     label="Alternate dual"
+# )
+# plt.show()
+
+
+
+# fig = plt.figure(figsize=(16, 10))
+# axes = [fig.add_subplot(*(1,1), 1, projection='3d')]
+
+
+# d_dual_canonical = gb.dual_window.compute_dual_window(
+#     d_window=d_window,
+#     alpha=alpha,
+#     beta=beta
+# )
+
+
+# plt.plot(np.arange(0,L), N_square)
+# plt.show()
 
 
 alternate_dual = gb.dual_window.compute_min_support_dual(d_window, alpha, beta)
@@ -111,28 +156,43 @@ alternate_dual[np.where(np.abs(alternate_dual) < 1e-13)] = 0.0
 print("Painless: ", support_size <= L/beta)
 print("support size of the alternate dual", gb.get_support_size(alternate_dual))
 
-
-canonical_of_alternate_dual = gb.dual_window.compute_dual_window(alternate_dual, alpha, beta)
-gb.plotting.plot_window(
-    d_window=canonical_of_alternate_dual if not ALL_WINDOW_NORMALIZED else canonical_of_alternate_dual / np.max(np.abs(canonical_of_alternate_dual)),
-    ax=axes[0],
-    color='purple',
-    label="Canonical dual of the alternate",
-    linestyle='-.',
-)
-
-alternate_alternate = gb.dual_window.compute_min_support_dual(alternate_dual, alpha, beta)
-gb.plotting.plot_window(
-    d_window=canonical_of_alternate_dual if not ALL_WINDOW_NORMALIZED else canonical_of_alternate_dual / np.max(np.abs(canonical_of_alternate_dual)),
-    ax=axes[0],
-    color='cyan',
-    label="Min support dual of the alternate",
-    linestyle=':',
-)
+fig.suptitle(window_name + " window")
 
 
+if PLOT_RECONSTRUCTION:
+    stft = gb.stft(
+        signal=signal,
+        d_window=d_window,
+    )
+
+    reconstructed_signal = gb.istft(
+        coefs=stft,
+        d_dual_window=alternate_dual,
+        alpha=alpha,
+        beta=beta
+    )
+
+    gb.plotting.plot_signal(
+        signal,
+        axes[1],
+        title="original signal"
+    )
+
+    gb.plotting.plot_signal(
+        reconstructed_signal,
+        axes[2],
+        title="reconstructed signal"
+    )
+
+    error = np.abs(signal - reconstructed_signal)
+    gb.plotting.plot_signal(
+        error,
+        axes[3],
+        title="error"
+    )
 
 
+    print("Max error in reconstruction:", np.max(error))
 
 
 
@@ -150,36 +210,32 @@ def report(name, gamma):
 
 report("alternate dual", alternate_dual)
 report("canonical dual", canonical_dual)
-report("window", d_window)
-report("canonical dual of the alternate", canonical_of_alternate_dual)
-report("alternate of the alternate", alternate_alternate)
 
 
+
+
+if PLOT_Q:
+    fig, axes = gb.plotting.create_subplots(
+        shape=(1, 1)
+    )
+    
+    q_list = gb.dual_window.compute_min_support_q(
+        d_window=d_window,
+        alpha=alpha,
+        beta=beta
+    )
+    
+    gb.plotting.plot_signal(
+        q_list,
+        axes[0],
+        title="q"
+    )
+
+    
 
 fig.set_figwidth(10)
 fig.set_figheight(7)
 fig.tight_layout()
-
-
-
-
-
-fig, axes = gb.plotting.create_subplots(
-    shape=(2, 1)
-)
-alpha_t = L // alpha
-
-
-Nd = np.array([sum(abs(d_window[(j - alpha*k) % L])**2 for k in range(alpha_t)) for j in range(L)])
-axes[0].plot(np.arange(L), Nd)
-
-
-Nd = np.array([sum(abs(alternate_dual[(j - alpha*k) % L])**2 for k in range(alpha_t)) for j in range(L)])
-axes[1].plot(np.arange(L), Nd)
-
-
-
-
 
 plt.show()
 

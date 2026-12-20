@@ -67,16 +67,18 @@ match studied_signal:
         # signal = np.sin(2 * np.pi * 200 * time) # signal ref 2
         
         ## q=2
-        # alpha: int = 50
-        # beta: int = 5
+        alpha: int = 50
+        beta: int = 5
 
         ## q=2
         # alpha: int = 25
         # beta: int = 10
         
         ## q=2 wilson 500
-        alpha: int = 250
-        beta: int = 1
+        # alpha: int = 250
+        # beta: int = 1
+        
+        
         
         ## q=2 wilson 1500
         # alpha: int = 750
@@ -176,6 +178,20 @@ window = gaussian(sigma)
 # window = test_window(sigma)
 # window = lambda t: window_(t) * np.sin(2 * np.pi * 100 * t)
 d_window = discretize_window(window)
+
+
+
+
+import gabor_liv as gb
+d_window = gb.windows.hann(
+    length = L,
+    width=0.20
+)
+d_window = gb.windows.bspline_window(
+    length=L,
+    support=0.19 * L,
+    order=1,
+)
 
 
 ######## BEGIN VERIFICATIONS ########

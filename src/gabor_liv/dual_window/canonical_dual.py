@@ -101,7 +101,7 @@ def compute_dual_window_invert(d_window:np.ndarray, alpha:int, beta:int):
         alpha (int): _description_
         beta (int): _description_
     """
-    print("Calcul de la fenêtre duale canonique"),s
+    print("Calcul de la fenêtre duale canonique")
     
     S = construct_operator_matrix(window=d_window, alpha=alpha, beta=beta)
     print("S shape", S.shape)
