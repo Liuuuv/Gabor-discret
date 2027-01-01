@@ -15,6 +15,7 @@ def get_signal() ->  np.ndarray:
     return signal
     
 signal = get_signal()
+signal = np.random.rand(L)
 
 alpha = 25
 beta = 10
@@ -55,6 +56,7 @@ stft = gb.stft(
 gb.plotting.plot_stft(
     stft_raw=stft,
     ax=axes[1],
+    sr=L,
     title="Short time Fourier transform",
     # time_step=10,
     # freq_step=10

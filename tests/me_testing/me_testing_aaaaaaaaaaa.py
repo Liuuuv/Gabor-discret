@@ -6,7 +6,8 @@ import soundfile
 
 
 
-L = 1_500
+L = 15_000
+# L = 500
 def get_signal() ->  np.ndarray:
     signal = np.zeros(L)
     for i in range(L):
@@ -22,19 +23,19 @@ signal = get_signal()
 
 
 ################ SOUND ################
-# file_path = "kawaki_wo_ameku_short_piano.mp3"
-# file_path = "kawaki_wo_ameku_short.wav"
-# file_path = "kawaki_wo_ameku_short2.wav"
-file_path = "kawaki_wo_ameku.wav"
+# # file_path = "kawaki_wo_ameku_short_piano.mp3"
+# # file_path = "kawaki_wo_ameku_short.wav"
+# # file_path = "kawaki_wo_ameku_short2.wav"
+# file_path = "kawaki_wo_ameku.wav"
 
-sr: int = 12_000
-signal, signal_duration = gb.signals.signal_from_file(
-    file_path,
-    sr = sr
-)
+# sr: int = 12_000
+# signal, signal_duration = gb.signals.signal_from_file(
+#     file_path,
+#     sr = sr
+# )
 
-signal = signal[sr * 242: sr * 244]
-soundfile.write('kawaki_wo_ameku_short2.wav', signal, samplerate=sr)
+# signal = signal[sr * 242: sr * 244]
+# soundfile.write('kawaki_wo_ameku_short2.wav', signal, samplerate=sr)
 #######################################
 
 
@@ -43,7 +44,6 @@ L = len(signal)
 
 
 
-# num_windows = 25
 num_windows = L
 
 
@@ -69,11 +69,16 @@ def case_stationary_gabor():
 
 ######## non stationary gabor ########
 ## construct in Fourier domain
-def compactly_supported(t: float):
+def compactly_supported(t: float, width: float):
+    ## width because otherwise it wraps. No way to know.
+    ## supported on [-width/2, width/2]
+    
+    t = np.real(t)
+    t = (t + 0.5) % 1.0 - 0.5
+    
     # return np.exp(- np.pi * (t / 0.01) ** 2)
-    width: float = 50 / L
     return np.where(
-        np.abs(t) < width * .5,
+        np.abs(t) < .5 * width,
         1.0 - 0.5 * (1 - np.cos(2.0 * np.pi * t / width)),
         0.0
     )
@@ -83,13 +88,23 @@ def compactly_supported(t: float):
 
 
 d_windows = []
-xi_min: int = 1.0
-# xi_max: int = 3500
+xi_min: int = 1
+xi_max: int = 650
 base: float = 2.0
-# power_max: int = np.ceil(np.log(xi_max) / np.log(base))
-num_bins: int = 96
-N = int(np.floor(num_bins * np.log2((L / 2) / xi_min)))
+# # power_max: int = np.ceil(np.log(xi_max) / np.log(base))
+num_bins: int = 12
+## search for N
+N = 0
+N_max = int(np.floor(num_bins * np.log2((L / 2) / xi_min)))
+for n in range(1, N_max + 1):
+    if xi_min * base ** (n / num_bins) >= xi_max:
+        N = n
+        break
+if N == 0: ## xi_max too large
+    N = N_max
+
 num_windows = 2 * N + 2
+
 
 def case_ns2_stationary_gabor():
     center_frequencies = []
@@ -101,7 +116,7 @@ def case_ns2_stationary_gabor():
             if i == 0:
                 d_windows.append(
                     gb.discretization.discretize_window(
-                        lambda t: compactly_supported(t / 2 * xi_min),
+                        lambda t: compactly_supported(t, 2 * xi_min / L),
                         L
                     )
                 )
@@ -109,7 +124,7 @@ def case_ns2_stationary_gabor():
             else:
                 d_windows.append(
                     gb.discretization.discretize_window(
-                        lambda t: compactly_supported((t - 0.5) / (L - 2 * center_frequencies[N])),
+                        lambda t: compactly_supported((t - 0.5), 1.0 - 2 * center_frequencies[N] / L),
                         L
                     )
                 )
@@ -120,7 +135,7 @@ def case_ns2_stationary_gabor():
         if i <= N:
             freq_i: float = xi_min * base ** ((i - 1) / num_bins)
         else:
-            freq_i: float = 1 - center_frequencies[2 * N + 2 - i]
+            freq_i: float = L - center_frequencies[2 * N + 2 - i]
         
         center_frequencies.append(freq_i)
         
@@ -129,17 +144,74 @@ def case_ns2_stationary_gabor():
         else:
             Omega_i = center_frequencies[2 * N + 2 - i] / Q_factor
 
-        # print("i=", i, "Omega_i=", Omega_i)
-            
-            
+        
+        
         d_windows.append(
             gb.discretization.discretize_window(
-                lambda t: compactly_supported(((t - freq_i / L) / (Omega_i)) ),
+                lambda t: compactly_supported( ((t - freq_i / L)), Omega_i / L ),
                 L
             )
         )
     
     return d_windows, np.array(center_frequencies)
+
+
+
+
+##################################
+# def hann_wrapped(t, c, h):
+#     return compactly_supported(t - c, h)
+#     """Hann de demi-largeur h, centrée en c, périodique (t, c, h en unités de t, période 1)."""
+#     d = (np.real(t) - c + 0.5) % 1.0 - 0.5
+#     return np.where(
+#         np.abs(d) < h,
+#         0.5 * (1 + np.cos(np.pi * d / h)),
+#         0.0
+#     )
+
+# def case_ns2_stationary_gabor():
+#     # centres de la moitié positive : 0, xi_min * base^((i-1)/num_bins) pour i=1..N, puis L/2
+#     pos = [0.0] + [xi_min * base ** ((i - 1) / num_bins) for i in range(1, N + 1)] + [L / 2]
+
+#     # demi-largeurs (en échantillons) : support = [c_{i-1}, c_{i+1}]
+#     halfw = []
+#     for i, c in enumerate(pos):
+#         if i == 0:                       # DC : support [-c_1, c_1]
+#             h = pos[1]
+#         elif i == len(pos) - 1:          # Nyquist : support [c_N, L - c_N]
+#             h = L / 2 - pos[-2]
+#         else:                            # interieur : support de largeur c_{i+1} - c_{i-1}
+#             h = (pos[i + 1] - pos[i - 1]) / 2
+#         halfw.append(h)
+
+#     # miroirs (fréquences négatives) : centre L - c, même largeur
+#     centers = pos + [L - pos[i] for i in range(N, 0, -1)]
+#     halfw   = halfw + [halfw[i] for i in range(N, 0, -1)]
+
+#     d_windows = [
+#         gb.discretization.discretize_window(
+#             lambda t, c=c, h=h: hann_wrapped(t, c / L, h / L), L
+#         )
+#         for c, h in zip(centers, halfw)
+#     ]
+    
+#     #### temp
+#     # d_windows = [
+#     #     gb.discretization.discretize_window(
+#     #         lambda t: compactly_supported(t), L
+#     #     )
+#     #     for i in range(num_windows)
+#     # ]
+#     # print(d_windows[0])
+#     ################
+    
+#     return d_windows, np.array(centers)
+##################################
+
+
+# d_windows, center_frequencies = case_ns2_stationary_gabor()
+# num_windows = len(d_windows)   # = 2N + 2
+
 
 
 print('Constructiong windows')
@@ -156,6 +228,10 @@ fig, axes = gb.plotting.create_subplots(
 
 ######### PLOT THE WINDOWS IN THE FOURIER DOMAIN #########
 # num_windows = num_windows // 2
+plot_center_frequencies = center_frequencies.copy()
+plot_center_frequencies[:len(plot_center_frequencies) // 2] = center_frequencies[len(plot_center_frequencies) // 2:]
+plot_center_frequencies[len(plot_center_frequencies) // 2:] = center_frequencies[:len(plot_center_frequencies) // 2]
+plot_center_frequencies[:len(plot_center_frequencies) // 2] -= L
 for i in range(num_windows):
     
     gb.plotting.plot_window(
@@ -163,17 +239,12 @@ for i in range(num_windows):
         ax=axes[0],
         # max_time=L
     )
-    # axes[0].axvline(x=center_frequencies[i], color='red', linestyle='--', alpha=0.6)
+    axes[0].axvline(x=plot_center_frequencies[i] / L, color='red', linestyle='--', alpha=0.6)
     
     
     d_windows[i] = np.fft.ifft(d_windows[i])
     
 
-
-fig.set_figwidth(10)
-fig.set_figheight(7)
-# plt.show()
-# plt.close()
 ### END PLOT
     
     
@@ -222,6 +293,7 @@ nsstft = gb.nsstft(
     d_windows=d_windows
     
 )
+
 gb.plotting.plot_nsstft(
     nsstft_raw=nsstft,
     ax=axes[0],

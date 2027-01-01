@@ -3,6 +3,7 @@ from . import windows
 from . import plotting
 from . import discretization
 from .verifications import verify_parameters, get_support_size, compute_pq
+from .reconstruction_error import get_reconstruction_error
 
 
 from .transforms.stft import stft, istft, construct_operator_matrix

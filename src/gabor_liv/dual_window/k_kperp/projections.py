@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-def approximate_window_from_k(d_test_window, alpha, beta, basis_k: dict, ax_to_plot=None, ax_phase=None, fig=None):
+def approximate_window_from_k(d_test_window, alpha, beta, basis_k: dict, ax_to_plot=None, ax_phase=None, fig=None, return_coefs=False):
     ## basis_k is chi
     
     # if basis is None:
@@ -64,10 +64,13 @@ def approximate_window_from_k(d_test_window, alpha, beta, basis_k: dict, ax_to_p
             reconstructed += result_raw[k, l] * basis_k[(k,l)]
             # reconstructed += result_raw[k, l] * xi[(k,l + beta)]
     
-    return reconstructed
+    if return_coefs:
+        return reconstructed, result_raw
+    else:
+        return reconstructed
 
 
-def approximate_window_from_dual_dir(d_test_window, alpha, beta, basis_k_perp: dict, ax_to_plot=None, ax_phase=None, fig=None, return_coefs: bool = False):
+def approximate_window_from_dual_dir(d_test_window, alpha, beta, basis_k_perp: dict, ax_to_plot: plt.Axes=None, ax_phase=None, fig=None, return_coefs: bool = False):
     ## projection onto K^\perp
     ## basis_k_perp is xi
     ## p,q = 1,2
@@ -104,11 +107,24 @@ def approximate_window_from_dual_dir(d_test_window, alpha, beta, basis_k_perp: d
         result = np.abs(result)
         # result = np.log(result)
         result = np.transpose(result)
-        mesh = ax_to_plot.pcolormesh(K, L_, result)
-        # m = axes[2].heatmap(result, cmap='dusk')
-        ax_to_plot.set_title("Module des coefficients dans $\mathcal{K}^\perp$")
-        # cbar = fig.colorbar(mesh, ax=ax_to_plot, label='Valeur')
-        cbar = fig.colorbar(mesh, ax=ax_to_plot)
+        
+        ## colormesh version
+        # mesh = ax_to_plot.pcolormesh(K, L_, result)
+        # ax_to_plot.set_title("Module des coefficients dans $\mathcal{K}^\perp$")
+        # cbar = fig.colorbar(mesh, ax=ax_to_plot)
+        
+        ## imshow version
+        im = ax_to_plot.imshow(
+            result,
+            cmap='viridis',
+            origin='lower',
+            aspect='auto',
+            extent=[K.min(), K.max(), L_.min(), L_.max()],
+            interpolation='none'
+        )
+
+        ax_to_plot.set_title(r"Module des coefficients dans $\mathcal{K}^\perp$")
+        cbar = fig.colorbar(im, ax=ax_to_plot)
     
     if ax_phase is not None:
         result = result_raw.copy()

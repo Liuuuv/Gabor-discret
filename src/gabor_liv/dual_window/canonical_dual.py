@@ -72,11 +72,11 @@ def circulant_inverse(C: np.ndarray, alpha:int, beta:int):
     C_fourier = circlulant_ft(C)  # shape: (alpha_t, alpha, alpha)
     
     # 2. Inverser chaque bloc A_hat_r
-    C_fourier_inv = np.linalg.inv(C_fourier)  # shape: (alpha_t, alpha, alpha)
+    C_fourier_inv = np.linalg.inv(C_fourier.astype(np.complex128))  # shape: (alpha_t, alpha, alpha)
     
     # 3. IFT sur les blocs inversés -> B_r
     # circlulant_ift retourne ifft * N, donc on divise par alpha_t
-    B = circlulant_ift(C_fourier_inv) / alpha_t # shape: (alpha_t, alpha, alpha)
+    B = circlulant_ift(C_fourier_inv) / float(alpha_t) # shape: (alpha_t, alpha, alpha)
     # B = circlulant_ift(C_fourier_inv) # shape: (alpha_t, alpha, alpha)
     
     return B

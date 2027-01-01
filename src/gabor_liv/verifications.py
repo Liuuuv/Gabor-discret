@@ -73,8 +73,8 @@ def get_support_size(d_window: np.ndarray) -> int:
     """
     L = len(d_window)
     
-    d_window = np.roll(d_window, -(L // 2))
-    support = np.flatnonzero(np.abs(d_window) > 0)
+    d_window_ = np.roll(d_window, -(L // 2))
+    support = np.flatnonzero(np.abs(d_window_) > 0)
 
     
     if len(support) == 0:

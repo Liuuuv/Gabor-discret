@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 ## Case n°1: Hann
 ## Case n°2: Exponential bump
 ## Case n°3: B-spline
-CASE_NUMBER = 3
+CASE_NUMBER = 1
 
 ## for case n°3
 B_SPLINE_ORDER = 0

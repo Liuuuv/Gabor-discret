@@ -59,6 +59,13 @@ def create_subplots(shape: tuple, figsize:tuple=(14, 10)) -> tuple[plt.Figure, n
     fig, axes = plt.subplots(*shape, figsize=figsize)
     if type(axes) != np.ndarray: ## 1 ax
         axes = np.array([axes])
+    fig.subplots_adjust(
+        top=0.94,      # Espace au-dessus du premier graphique (1.0 = bord haut)
+        bottom=0.06,   # Espace en-dessous du dernier graphique (0.0 = bord bas)
+        hspace=0.16,     # Espace entre les graphiques
+        right=0.95,
+        left=0.05,
+    )
     return fig, axes
 
 def plot_signal(
@@ -99,7 +106,8 @@ def plot_window(
         color=None,
         scatter: bool = False,
         label = "",
-        linestyle: str = '-'
+        linestyle: str = '-',
+        zorder:int = 0
     ):
     """Plots the discretized window
 
@@ -126,12 +134,13 @@ def plot_window(
     kwargs = {
         "color": "blue",
         "alpha": 0.8,
-        "linewidth": 1.0
+        "linewidth": 1.0,
+        "zorder": zorder
     }
     
     kwargs["linestyle"] = linestyle
     
-    if color:
+    if color is not None:
         kwargs["color"] = color
     else:
         imag = np.imag(window)
@@ -339,7 +348,7 @@ def plot_stft(
 
 
 
-
+from matplotlib.ticker import MaxNLocator
 def plot_nsstft(
         nsstft_raw: np.ndarray,
         ax: plt.Axes,
@@ -353,6 +362,7 @@ def plot_nsstft(
         linear: bool = False,
         full_plot: bool = False,
         max_points: int = 250_000,
+        same_height: bool = False
     ):
     print("Plotting NSSTFT...")
     
@@ -398,25 +408,44 @@ def plot_nsstft(
         # freq = np.linspace(0, L//2, (L//2) // freq_step) if not show_full else np.linspace(0, L, L // freq_step)
         
         # freq = np.arange(1, sampled_nsstft_raw.shape[1] + 1)
-        freq = center_frequencies[::freq_step]
+        
         temps = np.linspace(min_time, max_time, sampled_nsstft_raw.shape[0], endpoint=False)
         # ax.pcolormesh(temps, freq, result, shading='gouraud')
         
         print("temps ", temps.shape)
-        print("freq ", freq.shape)
+        
         print("result ", result.shape)
         
+        if not same_height:
+            freq = center_frequencies[::freq_step]
+            print("freq ", freq.shape)
+            ax.pcolormesh(
+                temps,
+                freq,
+                np.transpose(result)
+            )
+            ax.set_yticks(center_frequencies)
+        else:
+            freq = np.arange(len(center_frequencies[::freq_step]))
+            print("freq ", freq.shape)
+            ax.pcolormesh(
+                temps,
+                freq,
+                np.transpose(result),
+                shading="nearest"
+            )
+            ax.set_yticks(freq)
+            ax.set_yticklabels(np.round(center_frequencies[::freq_step], 1))
         
-        ax.pcolormesh(temps, freq, np.transpose(result))
-        
-        
-        
-        
-        sr = L
-        ax.set_yticks(center_frequencies[::len(center_frequencies) // 25])
         # ax.set_yticklabels(
         #     [f"{center_frequencies[i]}" for i in tick_indices]
         # )
+        
+        
+        
+        
+        
+        
         
         
         
@@ -728,4 +757,33 @@ def plot_zak_transform(
         mappable = plt.cm.ScalarMappable(cmap=plt.cm.hsv)
         mappable.set_array(phase)
         plt.colorbar(mappable, ax=ax, label="Phase [rad]")
-    
+
+
+
+
+### refaire
+def plot_complex_function_3d(f, title="Complex function"):
+    L = len(f)
+    x = np.arange(L)
+    f = np.asarray(f)
+
+
+    fig = plt.figure(figsize=(12, 8))
+    ax = fig.add_subplot(111, projection="3d")
+
+    ax.plot(
+        x,
+        f.real,
+        f.imag,
+        linewidth=1.5,
+        label="f(n)"
+    )
+
+    ax.set_xlabel("n")
+    ax.set_ylabel("Re(f(n))")
+    ax.set_zlabel("Im(f(n))")
+    ax.set_title(title)
+
+    ax.legend()
+    plt.tight_layout()
+    plt.show()

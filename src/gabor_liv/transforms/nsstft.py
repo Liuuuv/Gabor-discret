@@ -16,9 +16,9 @@ def construct_non_stationary_operator_matrix(d_windows: np.ndarray, betas:np.nda
     betas_t = [len_window // beta for beta in betas]
     
     ## condition to be painless
-    print("non zeros entries: ", np.count_nonzero(d_windows[0] > 1e-7))
-    print("beta_t_0: ", betas_t[0])
-    print("We need d_n - c_n <= beta_t[n]")
+    # print("non zeros entries: ", np.count_nonzero(d_windows[0] > 1e-7))
+    # print("beta_t_0: ", betas_t[0])
+    # print("We need d_n - c_n <= beta_t[n]")
     
     
     # beta_t = len_window // beta
@@ -41,7 +41,7 @@ def construct_non_stationary_operator_matrix(d_windows: np.ndarray, betas:np.nda
                     continue
                 j = int(i+d) % len_window
                 k = int(d) % len_window
-                matrix[j, k] += betas[r] * np.conjugate(d_windows[r][k]) * alt_windows[r][j]
+                matrix[j, k] += float(betas[r]) * np.conjugate(d_windows[r][k]) * alt_windows[r][j]
                 
                 ####### version pos_mod #######
                 # matrix[int(j+d) % L, int(d) % L] = float(beta_t) * sum(
@@ -108,10 +108,11 @@ def construct_non_stationary_operator_matrix(d_windows: np.ndarray, betas:np.nda
 
 
 def nsstft(
-    signal: np.ndarray,
-    d_windows: np.ndarray,
-    alphas: np.ndarray = None,
-):
+        signal: np.ndarray,
+        d_windows: np.ndarray,
+        alphas: np.ndarray = None,
+    ):
+    ## G(g, alpha) !!!!!!!!!
     print("Calcul de la NSSTFT...")
     start_time = time.time()
 
@@ -153,11 +154,11 @@ def nsstft(
 
 
 
-def insstft(
-    signal: np.ndarray,
-    d_windows: np.ndarray,
-    alphas: np.ndarray = None,
-):
+def naive_nsstft(
+        signal: np.ndarray,
+        d_windows: np.ndarray,
+        alphas: np.ndarray = None,
+    ):
     ### T_{alpha_n k} g_n
     print("Calcul de la NSSTFT...")
     start_time = time.time()
@@ -213,3 +214,88 @@ def insstft(
     print(f"Fin NSSTFT, temps : {time.time() - start_time}s")
 
     return result
+
+def insstft_slow(
+        coefs: np.ndarray,
+        d_dual_windows: np.ndarray,
+        alphas: np.ndarray = None,
+    ):
+    ## give me the full coefs, I sample myself :)
+    ## G(g, alpha) !!!!!!!!!
+    print("Calcul de la NSSTFT...")
+    start_time = time.time()
+
+    L = len(d_dual_windows[0])
+    beta_t = len(d_dual_windows)
+
+    alphas = np.asarray(alphas, dtype=int)
+
+    if np.any(L % alphas != 0):
+        raise ValueError("Chaque alpha_n doit diviser L.")
+
+    reconstructed_signal = np.zeros(L, dtype=np.complex128)
+    
+    for j in range(L):
+        
+        for k in range(beta_t):
+            for l in range(L // alphas[k]):
+                reconstructed_signal[j] += coefs[alphas[k] * l, k] * d_dual_windows[k][(j - alphas[k] * l) % L]
+    
+
+    print(f"Fin NSSTFT, temps : {time.time() - start_time}s")
+
+    return reconstructed_signal
+
+def insstft(
+        coefs: np.ndarray,
+        d_dual_windows: np.ndarray,
+        alphas: np.ndarray = None,
+    ):
+    ## give me the full coefs, I sample myself :)
+    ## G(g, alpha) !!!!!!!!!
+    print("Calcul de la NSSTFT...")
+    start_time = time.time()
+
+    L = len(d_dual_windows[0])
+    beta_t = len(d_dual_windows)
+
+    alphas = np.asarray(alphas, dtype=int)
+
+    if np.any(L % alphas != 0):
+        raise ValueError("Chaque alpha_n doit diviser L.")
+
+    reconstructed_signal = np.zeros(L, dtype=np.complex128)
+    
+    for k in range(beta_t):
+        alpha = alphas[k]
+        M = L // alpha
+
+        # Sous-échantillonnage des coefficients
+        sampled_coefs = coefs[:L:alpha, k]
+
+        # Contributions des translations de la fenêtre duale
+        shifts = alpha * np.arange(M)
+
+        shifted_windows = np.array([
+            np.roll(d_dual_windows[k], shift)
+            for shift in shifts
+        ])
+
+        reconstructed_signal += np.sum(
+            sampled_coefs[:, None] * shifted_windows,
+            axis=0
+        )
+
+    print(f"Fin NSSTFT, temps : {time.time() - start_time}s")
+
+    return reconstructed_signal
+
+
+
+
+
+
+
+
+
+
